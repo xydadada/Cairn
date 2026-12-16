@@ -49,7 +49,7 @@ def run_reason_task(
 
         if task_healthcheck_enabled(config):
             LOG.info(
-                "checking worker health project=%s worker=%s timeout=%ss",
+                "正在检查执行单元健康状态 project=%s worker=%s timeout=%ss",
                 project.project.id,
                 worker.name,
                 healthcheck_timeout,
@@ -57,7 +57,7 @@ def run_reason_task(
             health = driver.check_health(worker, timeout=healthcheck_timeout)
             if cancellation.is_cancelled:
                 LOG.info(
-                    "reason cancelled during healthcheck project=%s worker=%s reason=%s",
+                    "推理任务在健康检查期间被取消 project=%s worker=%s reason=%s",
                     project.project.id,
                     worker.name,
                     cancellation.reason,
@@ -65,7 +65,7 @@ def run_reason_task(
                 return "cancelled"
             if lease.failure is not None:
                 LOG.warning(
-                    "heartbeat lost during reason healthcheck project=%s worker=%s status=%s",
+                    "推理任务在健康检查期间丢失心跳 project=%s worker=%s status=%s",
                     project.project.id,
                     worker.name,
                     lease.failure.status_code,
@@ -73,7 +73,7 @@ def run_reason_task(
                 return "failed"
             if not health.ok:
                 LOG.warning(
-                    "worker unhealthy project=%s worker=%s status=%s detail=%s",
+                    "执行单元健康状态异常 project=%s worker=%s status=%s detail=%s",
                     project.project.id,
                     worker.name,
                     health.status,
@@ -92,7 +92,7 @@ def run_reason_task(
         ]
         allowed_fact_ids = [fact.id for fact in project.facts if fact.id != "goal"]
         LOG.debug(
-            "reason context prepared project=%s worker=%s facts=%s allowed_fact_ids=%s hints=%s open_intents=%s",
+            "推理上下文已就绪 project=%s worker=%s facts=%s allowed_fact_ids=%s hints=%s open_intents=%s",
             project.project.id,
             worker.name,
             len(project.facts),
@@ -134,7 +134,7 @@ def run_reason_task(
         cancelled = cancel_reason(result, cancellation)
         if cancelled is not None:
             LOG.info(
-                "reason cancelled project=%s worker=%s reason=%s execute_ms=%s",
+                "推理任务已取消 project=%s worker=%s reason=%s execute_ms=%s",
                 project.project.id,
                 worker.name,
                 cancelled,
@@ -143,7 +143,7 @@ def run_reason_task(
             return "cancelled"
         if lease.failure is not None:
             LOG.warning(
-                "heartbeat lost during reason project=%s worker=%s status=%s execute_ms=%s",
+                "推理任务丢失心跳 project=%s worker=%s status=%s execute_ms=%s",
                 project.project.id,
                 worker.name,
                 lease.failure.status_code,
@@ -152,7 +152,7 @@ def run_reason_task(
             return "failed"
         if did_timeout(result):
             LOG.warning(
-                "reason timed out project=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
+                "推理任务超时 project=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
                 project.project.id,
                 worker.name,
                 execute_ms,
@@ -163,7 +163,7 @@ def run_reason_task(
             return "failed"
         if result.returncode != 0:
             LOG.warning(
-                "reason command failed project=%s worker=%s code=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
+                "推理命令执行失败 project=%s worker=%s code=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
                 project.project.id,
                 worker.name,
                 result.returncode,
@@ -181,7 +181,7 @@ def run_reason_task(
             )
         except Exception as exc:
             LOG.warning(
-                "reason parse failed project=%s worker=%s error=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
+                "推理结果解析失败 project=%s worker=%s error=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
                 project.project.id,
                 worker.name,
                 exc,
@@ -193,7 +193,7 @@ def run_reason_task(
             return "failed"
         if kind == "rejected":
             LOG.warning(
-                "reason rejected project=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s",
+                "推理任务被拒绝 project=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s",
                 project.project.id,
                 worker.name,
                 execute_ms,
@@ -204,11 +204,11 @@ def run_reason_task(
         if kind == "complete":
             response = client.complete(project.project.id, data["from"], data["description"], worker.name)
             if response.status_code == 403:
-                LOG.info("project became inactive during reason complete project=%s worker=%s", project.project.id, worker.name)
+                LOG.info("推理标记完成时项目已不再运行 project=%s worker=%s", project.project.id, worker.name)
                 return "success"
             if not response.ok:
                 LOG.warning(
-                    "reason complete write failed project=%s worker=%s status=%s body=%s",
+                    "推理任务写入完成状态失败 project=%s worker=%s status=%s body=%s",
                     project.project.id,
                     worker.name,
                     response.status_code,
@@ -216,7 +216,7 @@ def run_reason_task(
                 )
                 return "failed"
             LOG.info(
-                "project completed project=%s worker=%s from=%s execute_ms=%s total_ms=%s",
+                "项目已完成 project=%s worker=%s from=%s execute_ms=%s total_ms=%s",
                 project.project.id,
                 worker.name,
                 data["from"],
@@ -229,14 +229,14 @@ def run_reason_task(
             for intent_data in data:
                 response = client.create_intent(project.project.id, intent_data["from"], intent_data["description"], worker.name)
                 if response.status_code == 403:
-                    LOG.info("project became inactive during reason intent create project=%s worker=%s created=%s", project.project.id, worker.name, created)
+                    LOG.info("推理创建意图时项目已不再运行 project=%s worker=%s created=%s", project.project.id, worker.name, created)
                     return "success"
                 if response.status_code == 409:
-                    LOG.info("reason intent lost race project=%s worker=%s from=%s", project.project.id, worker.name, intent_data["from"])
+                    LOG.info("并发创建推理意图时未抢先写入 project=%s worker=%s from=%s", project.project.id, worker.name, intent_data["from"])
                     continue
                 if not response.ok:
                     LOG.warning(
-                        "reason intent write failed project=%s worker=%s status=%s body=%s",
+                        "写入推理生成的意图失败 project=%s worker=%s status=%s body=%s",
                         project.project.id,
                         worker.name,
                         response.status_code,
@@ -245,14 +245,14 @@ def run_reason_task(
                     continue
                 created += 1
                 LOG.info(
-                    "reason created intent project=%s worker=%s from=%s description=%s",
+                    "推理已生成意图 project=%s worker=%s from=%s description=%s",
                     project.project.id,
                     worker.name,
                     intent_data["from"],
                     intent_data["description"],
                 )
             LOG.info(
-                "reason finished project=%s worker=%s created_intents=%s/%s execute_ms=%s total_ms=%s",
+                "推理结束 project=%s worker=%s created_intents=%s/%s execute_ms=%s total_ms=%s",
                 project.project.id,
                 worker.name,
                 created,
@@ -262,7 +262,7 @@ def run_reason_task(
             )
             if created == 0:
                 LOG.warning(
-                    "reason created no intents project=%s worker=%s attempted=%s execute_ms=%s total_ms=%s",
+                    "推理未生成意图 project=%s worker=%s attempted=%s execute_ms=%s total_ms=%s",
                     project.project.id,
                     worker.name,
                     len(data),
@@ -272,7 +272,7 @@ def run_reason_task(
                 return "failed"
             return "success"
         LOG.info(
-            "reason finished without graph change project=%s worker=%s execute_ms=%s total_ms=%s",
+            "推理结束，图未发生变化 project=%s worker=%s execute_ms=%s total_ms=%s",
             project.project.id,
             worker.name,
             execute_ms,

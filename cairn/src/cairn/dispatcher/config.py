@@ -187,9 +187,9 @@ class WorkerConfig(BaseModel):
     @classmethod
     def validate_task_types(cls, value: list[TaskType]) -> list[TaskType]:
         if not value:
-            raise ValueError("task_types must not be empty")
+            raise ValueError("task_types 不能为空")
         if len(set(value)) != len(value):
-            raise ValueError("task_types must be unique")
+            raise ValueError("task_types 中的任务类型不能重复")
         return value
 
     @model_validator(mode="after")
@@ -249,23 +249,23 @@ class DispatchConfig(BaseModel):
     def validate_workers(self) -> "DispatchConfig":
         names = [worker.name for worker in self.workers]
         if len(set(names)) != len(names):
-            raise ValueError("worker names must be unique")
+            raise ValueError("执行单元名称不能重复（worker names must be unique）")
         if not self.workers:
-            raise ValueError("workers must not be empty")
+            raise ValueError("workers 不能为空")
         if self.runtime.max_project_workers > self.runtime.max_workers:
-            raise ValueError("max_project_workers cannot exceed max_workers")
+            raise ValueError("max_project_workers 不能超过 max_workers（max_project_workers cannot exceed max_workers）")
         return self
 
     @model_validator(mode="after")
     def validate_execution_mode(self) -> "DispatchConfig":
         if self.runtime.execution == "container":
             if self.container is None:
-                raise ValueError("container config is required when runtime.execution is container")
+                raise ValueError("runtime.execution 为 container 时必须提供容器配置（container config is required）")
             for worker in self.workers:
                 required = WORKER_ENV_KEYS[worker.type]
                 missing = [key for key in required if not worker.env.get(key)]
                 if missing:
-                    raise ValueError(f"worker {worker.name} missing env keys: {', '.join(missing)}")
+                    raise ValueError(f"执行单元 {worker.name} 缺少环境变量（missing env keys）： {', '.join(missing)}")
         else:  # local: workers reuse the host CLI config, so no LLM env keys are required
             if self.local is None:
                 self.local = LocalConfig()
@@ -286,31 +286,31 @@ def _validate_optional_positive_int_env(worker_name: str, env: dict[str, str], k
     try:
         parsed = int(value)
     except ValueError as exc:
-        raise ValueError(f"worker {worker_name} env {key} must be an integer") from exc
+        raise ValueError(f"执行单元 {worker_name} 的环境变量 {key} 必须为整数") from exc
     if parsed <= 0:
-        raise ValueError(f"worker {worker_name} env {key} must be greater than 0")
+        raise ValueError(f"执行单元 {worker_name} 的环境变量值必须大于 0（{key} must be greater than 0）")
 
 
 def validate_prompt_resources(prompt_group: str) -> None:
     prompts_dir = resources.files("cairn.dispatcher.prompts")
     group_dir = prompts_dir.joinpath(prompt_group)
     if not group_dir.is_dir():
-        raise ValueError(f"missing prompt group: {prompt_group}")
+        raise ValueError(f"找不到提示词组：{prompt_group}")
     required_tokens = PROMPT_REQUIRED_TOKENS_BY_GROUP.get(prompt_group, DEFAULT_PROMPT_REQUIRED_TOKENS)
     for name, tokens in required_tokens.items():
         try:
             content = group_dir.joinpath(name).read_text(encoding="utf-8")
         except FileNotFoundError as exc:
-            raise ValueError(f"prompt group {prompt_group} missing resource: {name}") from exc
+            raise ValueError(f"提示词组 {prompt_group} 缺少资源：{name}") from exc
         missing = [token for token in tokens if token not in content]
         if missing:
-            raise ValueError(f"prompt group {prompt_group} resource {name} missing placeholders: {', '.join(missing)}")
+            raise ValueError(f"提示词组 {prompt_group} 中的资源 {name} 缺少占位符：{', '.join(missing)}")
 
 
 def resolve_mock_behavior(worker_name: str, env: dict[str, str]) -> dict[str, dict[str, Any]]:
     unknown = sorted(key for key in env if key.startswith("MOCK_") and key not in MOCK_ALLOWED_ENV_KEYS)
     if unknown:
-        raise ValueError(f"worker {worker_name} has unsupported mock env keys: {', '.join(unknown)}")
+        raise ValueError(f"执行单元 {worker_name} 包含不支持的模拟环境变量（unsupported mock env keys）： {', '.join(unknown)}")
 
     behavior: dict[str, dict[str, Any]] = {}
     for phase, allowed_outcomes in MOCK_ALLOWED_OUTCOMES.items():
@@ -318,13 +318,13 @@ def resolve_mock_behavior(worker_name: str, env: dict[str, str]) -> dict[str, di
         payload = _parse_mock_phase_payload(worker_name, env, prefix, MOCK_DEFAULT_BEHAVIOR[phase])
         min_delay, max_delay = _parse_mock_delay_range(worker_name, prefix, payload.get("delay"))
         if max_delay < min_delay:
-            raise ValueError(f"worker {worker_name} {prefix}.delay[1] must be greater than or equal to delay[0]")
+            raise ValueError(f"执行单元 {worker_name} 的 {prefix}.delay[1] 必须大于或等于 delay[0]")
         raw_outcomes = payload.get("outcomes")
         if not isinstance(raw_outcomes, dict):
-            raise ValueError(f"worker {worker_name} {prefix}.outcomes must be an object")
+            raise ValueError(f"执行单元 {worker_name} 的 {prefix}.outcomes 必须为对象")
         unknown_outcomes = sorted(set(raw_outcomes) - allowed_outcomes)
         if unknown_outcomes:
-            raise ValueError(f"worker {worker_name} {prefix}.outcomes has unsupported keys: {', '.join(unknown_outcomes)}")
+            raise ValueError(f"执行单元 {worker_name} 的 {prefix}.outcomes 包含不支持的键：{', '.join(unknown_outcomes)}")
         outcomes: dict[str, float] = {}
         total = Decimal("0")
         for outcome in sorted(allowed_outcomes):
@@ -337,7 +337,7 @@ def resolve_mock_behavior(worker_name: str, env: dict[str, str]) -> dict[str, di
             outcomes[outcome] = float(weight)
             total += weight
         if total != Decimal("1"):
-            raise ValueError(f"worker {worker_name} {prefix}.outcomes probabilities must sum to 1.0, got {total}")
+            raise ValueError(f"执行单元 {worker_name} 的 {prefix}.outcomes 的概率总和必须为 1.0，实际为 {total}")
         behavior[phase] = {
             "delay": {"min": min_delay, "max": max_delay},
             "outcomes": outcomes,
@@ -345,31 +345,31 @@ def resolve_mock_behavior(worker_name: str, env: dict[str, str]) -> dict[str, di
         rules = payload.get("rules")
         if rules is not None:
             if not isinstance(rules, list):
-                raise ValueError(f"worker {worker_name} {prefix}.rules must be an array")
+                raise ValueError(f"执行单元 {worker_name} 的 {prefix}.rules 必须为数组")
             normalized_rules: list[dict[str, Any]] = []
             for index, rule in enumerate(rules):
                 if not isinstance(rule, dict):
-                    raise ValueError(f"worker {worker_name} {prefix}.rules[{index}] must be an object")
+                    raise ValueError(f"执行单元 {worker_name} 的 {prefix}.rules[{index}] 必须为对象")
                 force = rule.get("force")
                 if not isinstance(force, str) or force not in allowed_outcomes:
                     raise ValueError(
-                        f"worker {worker_name} {prefix}.rules[{index}].force must be one of: {', '.join(sorted(allowed_outcomes))}"
+                        f"执行单元 {worker_name} 的 {prefix}.rules[{index}].force 必须是以下值之一：{', '.join(sorted(allowed_outcomes))}"
                     )
                 entry: dict[str, Any] = {"force": force}
                 if "fact_ids_gte" in rule:
                     value = rule["fact_ids_gte"]
                     if not isinstance(value, int) or value < 0:
-                        raise ValueError(f"worker {worker_name} {prefix}.rules[{index}].fact_ids_gte must be a non-negative integer")
+                        raise ValueError(f"执行单元 {worker_name} 的 {prefix}.rules[{index}].fact_ids_gte 必须为非负整数")
                     entry["fact_ids_gte"] = value
                 if "fact_ids_lte" in rule:
                     value = rule["fact_ids_lte"]
                     if not isinstance(value, int) or value < 0:
-                        raise ValueError(f"worker {worker_name} {prefix}.rules[{index}].fact_ids_lte must be a non-negative integer")
+                        raise ValueError(f"执行单元 {worker_name} 的 {prefix}.rules[{index}].fact_ids_lte 必须为非负整数")
                     entry["fact_ids_lte"] = value
                 if "open_intents_empty" in rule:
                     value = rule["open_intents_empty"]
                     if not isinstance(value, bool):
-                        raise ValueError(f"worker {worker_name} {prefix}.rules[{index}].open_intents_empty must be boolean")
+                        raise ValueError(f"执行单元 {worker_name} 的 {prefix}.rules[{index}].open_intents_empty 必须为布尔值")
                     entry["open_intents_empty"] = value
                 normalized_rules.append(entry)
             behavior[phase]["rules"] = normalized_rules
@@ -387,15 +387,15 @@ def _parse_mock_phase_payload(worker_name: str, env: dict[str, str], key: str, d
     try:
         value = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise ValueError(f"worker {worker_name} {key} must be a JSON object") from exc
+        raise ValueError(f"执行单元 {worker_name} 的 {key} 必须为 JSON 对象") from exc
     if not isinstance(value, dict):
-        raise ValueError(f"worker {worker_name} {key} must be a JSON object")
+        raise ValueError(f"执行单元 {worker_name} 的 {key} 必须为 JSON 对象")
     return value
 
 
 def _parse_mock_delay_range(worker_name: str, key: str, value: Any) -> tuple[float, float]:
     if not isinstance(value, list) or len(value) != 2:
-        raise ValueError(f"worker {worker_name} {key}.delay must be a two-element number array")
+        raise ValueError(f"执行单元 {worker_name} 的 {key}.delay 必须是包含两个数字的数组")
     min_delay = _coerce_mock_seconds(worker_name, f"{key}.delay[0]", value[0])
     max_delay = _coerce_mock_seconds(worker_name, f"{key}.delay[1]", value[1])
     return min_delay, max_delay
@@ -403,13 +403,13 @@ def _parse_mock_delay_range(worker_name: str, key: str, value: Any) -> tuple[flo
 
 def _coerce_mock_seconds(worker_name: str, key: str, value: Any) -> float:
     if isinstance(value, bool):
-        raise ValueError(f"worker {worker_name} {key} must be a number")
+        raise ValueError(f"执行单元 {worker_name} 的 {key} 必须为数字")
     try:
         parsed = float(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"worker {worker_name} {key} must be a number") from exc
+        raise ValueError(f"执行单元 {worker_name} 的 {key} 必须为数字") from exc
     if parsed < 0:
-        raise ValueError(f"worker {worker_name} {key} must be non-negative")
+        raise ValueError(f"执行单元 {worker_name} 的 {key} 必须为非负数")
     return parsed
 
 
@@ -418,7 +418,7 @@ def _parse_mock_probability(worker_name: str, phase_key: str, outcomes: dict[str
     try:
         value = Decimal(str(raw))
     except InvalidOperation as exc:
-        raise ValueError(f"worker {worker_name} {phase_key}.outcomes.{outcome} must be a decimal probability") from exc
+        raise ValueError(f"执行单元 {worker_name} 的 {phase_key}.outcomes.{outcome} 必须为用小数表示的概率") from exc
     if value < 0 or value > 1:
-        raise ValueError(f"worker {worker_name} {phase_key}.outcomes.{outcome} must be between 0 and 1")
+        raise ValueError(f"执行单元 {worker_name} 的 {phase_key}.outcomes.{outcome} 必须介于 0 和 1 之间")
     return value

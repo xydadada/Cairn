@@ -1,60 +1,60 @@
-# Cairn server API endpoint.
+# Cairn 服务端 API 地址。
 server: "http://cairn-server:8000"
 
-# Shared environment variables merged into every worker.
+# 合并到每个执行单元的共享环境变量。
 common_env:
   TSEC_SERVER_HOST: "<SERVER_HOST>:8000"
   TSEC_AGENT_TOKEN: "xxx"
 
 runtime:
-  # Scheduler tick interval in seconds.
+  # 调度器每轮调度的间隔（秒）。
   interval: 3
-  # Global concurrency cap across all workers and all projects.
+  # 所有项目和执行单元共享的全局并发上限。
   max_workers: 8
-  # Maximum number of projects that may be actively scheduled at the same time.
+  # 可同时参与调度的最大项目数。
   max_running_projects: 3
-  # Per-project worker cap. Prevents one project from monopolizing the whole dispatcher.
+  # 每个项目的执行单元数量上限，防止单个项目独占调度器。
   max_project_workers: 4
-  # Timeout for each enabled worker healthcheck.
+  # 每个已启用的执行单元的健康检查超时时间。
   healthcheck_timeout: 20
-  # "startup_and_task" checks at dispatcher startup and before every task.
-  # "startup_only" checks only at startup. "disabled" skips automatic worker checks.
+  # "startup_and_task" 在调度器启动时和每次任务开始前检查。
+  # "startup_only" 仅在启动时检查。"disabled" 跳过执行单元的自动检查。
   worker_healthcheck: "startup_only"
-  # Prompt set loaded from cairn/src/cairn/dispatcher/prompts/.
+  # 从 cairn/src/cairn/dispatcher/prompts/ 加载的提示词组。
   prompt_group: "default"
 
 tasks:
   bootstrap:
-    # Main execution timeout for the initial direct solve attempt.
+    # 起步时尝试直接求解的主执行阶段超时时间。
     timeout: 300
-    # Time budget for conclude fallback after the main phase times out or returns unusable output.
+    # 主阶段超时或输出不可用时，留给备用收尾阶段的时间。
     conclude_timeout: 90
   reason:
-    # Reason decides whether the goal is met and whether new intents should be proposed.
+    # 推理任务判断目标是否达成，以及是否应提出新意图。
     timeout: 300
-    # Hard cap on how many new intents one reason step may create.
+    # 单次推理可创建的新意图数量上限。
     max_intents: 2
   explore:
-    # Main execution timeout for exploring a claimed intent.
+    # 认领意图后开展探索的主执行阶段超时时间。
     timeout: 300
-    # Time budget for conclude fallback used to summarize confirmed findings from the same session.
+    # 留给备用收尾阶段的时间，用于汇总同一会话中已确认的发现。
     conclude_timeout: 90
 
 container:
-  # Base worker container. The dispatcher execs agent commands inside one container per project.
+  # 执行单元的基础容器。调度器为每个项目分配一个容器，在其中执行智能体命令。
   image: "ghcr.io/oritera/cairn-worker-container:latest"
   network_mode: "host"
-  # "stop" keeps finished containers for inspection; "remove" is cleaner but loses post-run state.
+  # "stop" 保留已结束的容器以供检查。"remove" 清理得更彻底，但会丢失运行结束时的状态。
   completed_action: "stop"
-  # Add Linux capabilities only when a task truly needs them, such as packet crafting or network admin actions.
+  # 仅在任务确实需要时才添加 Linux 权能，例如构造数据包或执行网络管理操作时。
   # cap_add:
   #   - "NET_RAW"
   #   - "NET_ADMIN"
 
 
 workers:
-  # Worker priority is ascending: lower numbers are preferred first.
-  # max_running is per-worker concurrency. Slower backends such as Pi usually benefit from lower values.
+  # 按优先级数值升序选择执行单元，数值越小越优先。
+  # max_running 是每个执行单元的并发上限。Pi 等速度较慢的后端通常适合较低的值。
   - name: "claudecode_deepseek-v4-pro"
     type: "claudecode"
     task_types: [bootstrap, reason, explore]

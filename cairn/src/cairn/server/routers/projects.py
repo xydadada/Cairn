@@ -170,7 +170,7 @@ def update_project_status(project_id: str, body: UpdateProjectStatusRequest):
         row = get_project_or_404(conn, project_id)
         current_status = row["status"]
         if current_status == "completed":
-            raise HTTPException(409, "Completed projects cannot change status")
+            raise HTTPException(409, "已完成的项目无法更改状态")
         if current_status == body.status:
             return project_meta_from_row(row)
 
@@ -196,7 +196,7 @@ def claim_project_reason(project_id: str, body: ReasonClaimRequest):
         row = get_project_or_404(conn, project_id)
         current_worker = row["reason_worker"]
         if current_worker is not None and current_worker != body.worker:
-            raise HTTPException(409, f"Project reason is currently claimed by {current_worker}")
+            raise HTTPException(409, f"项目推理任务已被 {current_worker} 认领")
         if current_worker == body.worker:
             return project_meta_from_row(row)
 
@@ -224,9 +224,9 @@ def heartbeat_project_reason(project_id: str, body: HeartbeatRequest):
         row = get_project_or_404(conn, project_id)
         current_worker = row["reason_worker"]
         if current_worker is None:
-            raise HTTPException(409, "Project reason is not currently claimed")
+            raise HTTPException(409, "项目推理任务当前无人认领")
         if current_worker != body.worker:
-            raise HTTPException(409, f"Project reason is currently claimed by {current_worker}")
+            raise HTTPException(409, f"项目推理任务已被 {current_worker} 认领")
 
         now = utcnow()
         conn.execute(
@@ -247,7 +247,7 @@ def release_project_reason(project_id: str, body: HeartbeatRequest):
         if current_worker is None:
             return project_meta_from_row(row)
         if current_worker != body.worker:
-            raise HTTPException(409, f"Project reason is currently claimed by {current_worker}")
+            raise HTTPException(409, f"项目推理任务已被 {current_worker} 认领")
 
         clear_project_reason(conn, project_id)
         updated = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
@@ -313,7 +313,7 @@ def reopen_project(project_id: str, body: ReopenRequest):
         ).fetchall()
         source_ids = [row["fact_id"] for row in source_rows]
         if not source_ids:
-            raise HTTPException(409, "Completion intent is missing its source facts")
+            raise HTTPException(409, "完成意图缺少来源事实")
 
         now = utcnow()
         fact_id = next_fact_id(conn, project_id)

@@ -68,7 +68,7 @@ class DispatcherLoop:
     def close(self) -> None:
         if self.futures:
             LOG.info(
-                "dispatcher shutting down waiting_for_tasks=%s running_projects=%s",
+                "调度器正在关闭 waiting_for_tasks=%s running_projects=%s",
                 len(self.futures),
                 sorted({task.project_id for task in self.futures.values()}),
             )
@@ -97,7 +97,7 @@ class DispatcherLoop:
                     if once:
                         raise
                     LOG.warning(
-                        "dispatcher server request failed error=%s retry_in=%ss",
+                        "调度器请求服务端失败 error=%s retry_in=%ss",
                         exc,
                         self.config.runtime.interval,
                     )
@@ -123,7 +123,7 @@ class DispatcherLoop:
             self._startup_healthchecks_checked = True
             return
         if not force and self.config.runtime.worker_healthcheck == "disabled":
-            LOG.info("skip startup worker healthchecks because runtime.worker_healthcheck=disabled")
+            LOG.info("因 runtime.worker_healthcheck=disabled，跳过启动时的执行单元健康检查")
             self._startup_healthchecks_checked = True
             return
         self._run_startup_healthchecks(show_commands=show_commands)
@@ -139,7 +139,7 @@ class DispatcherLoop:
         if not binaries:
             return
 
-        LOG.info("[*] Local execution: checking %d worker CLI(s) on this host", len(binaries))
+        LOG.info("[*] 本地执行：正在检查本机上的 %d 个执行单元命令行工具", len(binaries))
         available: list[str] = []
         missing: list[str] = []
         for binary in sorted(binaries):
@@ -147,28 +147,28 @@ class DispatcherLoop:
             path, runnable = self._probe_local_cli(binary)
             if path is None:
                 missing.append(binary)
-                LOG.error("[-] %-8s not found on PATH (workers: %s)", binary, workers)
+                LOG.error("[-] %-8s 在 PATH 中未找到（执行单元：%s）", binary, workers)
             elif runnable:
                 available.append(binary)
-                LOG.info("[+] %-8s %s (workers: %s)", binary, path, workers)
+                LOG.info("[+] %-8s %s（执行单元：%s）", binary, path, workers)
             else:
                 available.append(binary)
-                LOG.warning("[!] %-8s %s found but `%s --help` failed (workers: %s)", binary, path, binary, workers)
+                LOG.warning("[!] %-8s %s 已找到，但 `%s --help` 执行失败（执行单元：%s）", binary, path, binary, workers)
 
         if not available:
             raise RuntimeError(
-                "local execution: none of the configured worker CLIs are installed on PATH ("
+                "本地执行：PATH 中未找到任何已配置的执行单元命令行工具（none of the configured worker CLIs）："
                 + ", ".join(sorted(binaries))
-                + "). Install them and make sure each runs directly from your shell, then retry."
+                + "。请安装这些工具，确认各工具可直接在终端中运行后重试。"
             )
         if missing:
             LOG.warning(
-                "[!] Missing CLIs, their workers cannot run: %s. Install them or drop those workers.",
+                "[!] 缺少以下命令行工具，对应的执行单元无法运行：%s。请安装这些工具或移除对应的执行单元。",
                 ", ".join(sorted(missing)),
             )
         LOG.warning(
-            "[!] Local mode uses each CLI's own host config: make sure %s already logged in / "
-            "configured and usable directly (e.g. `claude -p ...` works) — Cairn injects no API keys.",
+            "[!] 本地模式使用各命令行工具在宿主机上的配置。请确保 %s 已登录或"
+            "已配置，可直接使用（例如可运行 `claude -p ...`）。Cairn 不会注入 API 密钥。",
             ", ".join(sorted(available)),
         )
 
@@ -193,13 +193,13 @@ class DispatcherLoop:
             self._log_changed(
                 "dispatch/global",
                 logging.INFO,
-                "skip dispatch because max_workers reached running_tasks=%s",
+                "已达到 max_workers 上限，跳过调度 running_tasks=%s",
                 len(self.futures),
             )
             return
         active = [summary for summary in summaries if summary.status == "active"]
         if not active:
-            self._log_changed("dispatch/global", logging.INFO, "skip dispatch because no active projects")
+            self._log_changed("dispatch/global", logging.INFO, "没有运行中的项目，跳过调度")
             return
 
         running_projects = self._ordered_projects(
@@ -223,7 +223,7 @@ class DispatcherLoop:
                 self._log_changed(
                     "dispatch/idle-limit",
                     logging.INFO,
-                    "skip idle project dispatch because max_running_projects reached running_projects=%s",
+                    "已达到 max_running_projects 上限，跳过空闲项目调度 running_projects=%s",
                     self._running_project_count(active),
                 )
                 return
@@ -232,7 +232,7 @@ class DispatcherLoop:
                     self._log_changed(
                         "dispatch/idle-limit",
                         logging.INFO,
-                        "stop idle project dispatch because max_running_projects reached running_projects=%s",
+                        "已达到 max_running_projects 上限，停止调度空闲项目 running_projects=%s",
                         self._running_project_count(active),
                     )
                     return
@@ -258,7 +258,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"{skip_scope}:cleanup_pending",
                 logging.DEBUG,
-                "skip project=%s because container cleanup is still pending container=%s",
+                "跳过项目 %s，容器清理尚未完成 container=%s",
                 summary.id,
                 container_name,
             )
@@ -267,7 +267,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"{skip_scope}:max_project_workers",
                 logging.INFO,
-                "skip project=%s because max_project_workers reached running_tasks=%s",
+                "跳过项目 %s，已达到 max_project_workers 上限 running_tasks=%s",
                 summary.id,
                 self._project_running_task_summary(summary.id),
             )
@@ -278,7 +278,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"{skip_scope}:status",
                 logging.INFO,
-                "skip project=%s because status=%s",
+                "跳过项目 %s，当前状态为 %s",
                 summary.id,
                 project.project.status,
             )
@@ -308,7 +308,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"{skip_scope}:explore_running",
                 logging.DEBUG,
-                "skip explore project=%s because all unclaimed intents are already running locally intents=%s",
+                "跳过项目 %s 的探索，所有未认领意图均已在本地运行 intents=%s",
                 summary.id,
                 sorted(running_intent_ids),
             )
@@ -320,7 +320,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"{skip_scope}:reason_claimed",
                 logging.DEBUG,
-                "skip reason project=%s because reason is already claimed by %s",
+                "跳过项目 %s 的推理，推理任务已由 %s 认领",
                 summary.id,
                 project.project.reason.worker,
             )
@@ -328,7 +328,7 @@ class DispatcherLoop:
         self._log_changed(
             f"{skip_scope}:graph_unchanged",
             logging.DEBUG,
-            "skip reason project=%s because reason state unchanged facts=%s hints=%s open_intents=%s intents=%s",
+            "跳过项目 %s 的推理，推理状态未变化 facts=%s hints=%s open_intents=%s intents=%s",
             summary.id,
             len(project.facts),
             len(project.hints),
@@ -347,7 +347,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"project:{project.project.id}:skip:bootstrap_running",
                 logging.DEBUG,
-                "skip bootstrap project=%s because bootstrap task is already running locally",
+                "跳过项目 %s 的起步任务，该任务已在本地运行",
                 project.project.id,
             )
             return False
@@ -355,7 +355,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"project:{project.project.id}:skip:bootstrap_claimed",
                 logging.DEBUG,
-                "skip bootstrap project=%s because bootstrap intent=%s is already claimed by %s",
+                "跳过项目 %s 的起步任务，起步意图 %s 已由 %s 认领",
                 project.project.id,
                 intent.id,
                 intent.worker,
@@ -370,7 +370,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"project:{project.project.id}:worker:reason",
                 logging.INFO,
-                "no worker available for reason project=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s",
+                "没有可执行推理任务的执行单元 project=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s",
                 project.project.id,
                 selection.blocked_busy,
                 selection.blocked_unhealthy,
@@ -383,7 +383,7 @@ class DispatcherLoop:
             level = logging.INFO if claim.status_code == 403 else logging.WARNING
             LOG.log(
                 level,
-                "reason claim failed project=%s worker=%s status=%s",
+                "推理任务认领失败 project=%s worker=%s status=%s",
                 project.project.id,
                 worker.name,
                 claim.status_code,
@@ -391,7 +391,7 @@ class DispatcherLoop:
             return False
         if not claim.ok:
             LOG.warning(
-                "reason claim failed project=%s worker=%s status=%s",
+                "推理任务认领失败 project=%s worker=%s status=%s",
                 project.project.id,
                 worker.name,
                 claim.status_code,
@@ -409,7 +409,7 @@ class DispatcherLoop:
                 cancellation := TaskCancellation(),
             )
         except Exception:
-            LOG.exception("failed to submit reason task project=%s worker=%s", project.project.id, worker.name)
+            LOG.exception("提交推理任务失败 project=%s worker=%s", project.project.id, worker.name)
             self._best_effort_release_reason(project.project.id, worker.name)
             return False
         self.futures[future] = RunningTask(
@@ -424,7 +424,7 @@ class DispatcherLoop:
         )
         self.runtime_project_ids.add(project.project.id)
         self._clear_project_log_state(project.project.id)
-        LOG.info("dispatched reason project=%s worker=%s trigger=%s", project.project.id, worker.name, trigger)
+        LOG.info("已分派推理任务 project=%s worker=%s trigger=%s", project.project.id, worker.name, trigger)
         return True
 
     def _dispatch_bootstrap(self, project: ProjectDetail, intent: Intent) -> bool:
@@ -434,7 +434,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"project:{project.project.id}:worker:bootstrap",
                 logging.INFO,
-                "no worker available for bootstrap project=%s intent=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s",
+                "没有可执行起步任务的执行单元 project=%s intent=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s",
                 project.project.id,
                 intent.id,
                 selection.blocked_busy,
@@ -448,7 +448,7 @@ class DispatcherLoop:
             level = logging.INFO if claim.status_code == 403 else logging.WARNING
             LOG.log(
                 level,
-                "bootstrap claim failed project=%s intent=%s worker=%s status=%s",
+                "起步任务认领失败 project=%s intent=%s worker=%s status=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -457,7 +457,7 @@ class DispatcherLoop:
             return False
         if not claim.ok:
             LOG.warning(
-                "bootstrap claim failed project=%s intent=%s worker=%s status=%s",
+                "起步任务认领失败 project=%s intent=%s worker=%s status=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -476,13 +476,13 @@ class DispatcherLoop:
                 cancellation := TaskCancellation(),
             )
         except Exception:
-            LOG.exception("failed to submit bootstrap task project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
+            LOG.exception("提交起步任务失败 project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
             self._best_effort_release(project.project.id, intent.id, worker.name)
             return False
         self.futures[future] = RunningTask(project.project.id, "bootstrap", worker.name, cancellation, intent_id=intent.id)
         self.runtime_project_ids.add(project.project.id)
         self._clear_project_log_state(project.project.id)
-        LOG.info("dispatched bootstrap project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
+        LOG.info("已分派起步任务 project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
         return True
 
     def _dispatch_explore(self, project: ProjectDetail, export_yaml: str, intent: Intent) -> bool:
@@ -492,7 +492,7 @@ class DispatcherLoop:
             self._log_changed(
                 f"project:{project.project.id}:worker:explore",
                 logging.INFO,
-                "no worker available for explore project=%s intent=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s",
+                "没有可执行探索任务的执行单元 project=%s intent=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s",
                 project.project.id,
                 intent.id,
                 selection.blocked_busy,
@@ -506,7 +506,7 @@ class DispatcherLoop:
             level = logging.INFO if claim.status_code == 403 else logging.WARNING
             LOG.log(
                 level,
-                "explore claim failed project=%s intent=%s worker=%s status=%s",
+                "探索任务认领失败 project=%s intent=%s worker=%s status=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -515,7 +515,7 @@ class DispatcherLoop:
             return False
         if not claim.ok:
             LOG.warning(
-                "explore claim failed project=%s intent=%s worker=%s status=%s",
+                "探索任务认领失败 project=%s intent=%s worker=%s status=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -535,13 +535,13 @@ class DispatcherLoop:
                 cancellation := TaskCancellation(),
             )
         except Exception:
-            LOG.exception("failed to submit explore task project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
+            LOG.exception("提交探索任务失败 project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
             self._best_effort_release(project.project.id, intent.id, worker.name)
             return False
         self.futures[future] = RunningTask(project.project.id, "explore", worker.name, cancellation, intent_id=intent.id)
         self.runtime_project_ids.add(project.project.id)
         self._clear_project_log_state(project.project.id)
-        LOG.info("dispatched explore project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
+        LOG.info("已分派探索任务 project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
         return True
 
     def _select_worker(self, project_id: str, task_type: str) -> WorkerSelection:
@@ -571,7 +571,7 @@ class DispatcherLoop:
             candidates.append(worker)
         if not candidates:
             LOG.debug(
-                "worker selection project=%s task=%s no candidates blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s blocked_task_type=%s",
+                "选择执行单元 project=%s task=%s 无候选项 blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s blocked_task_type=%s",
                 project_id,
                 task_type,
                 blocked_busy,
@@ -588,7 +588,7 @@ class DispatcherLoop:
             )
         ordered = choose_worker(candidates, running_counts)
         LOG.debug(
-            "worker selection project=%s task=%s candidates=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s blocked_task_type=%s chosen=%s",
+            "选择执行单元 project=%s task=%s candidates=%s blocked_busy=%s blocked_unhealthy=%s blocked_rejected=%s blocked_task_type=%s chosen=%s",
             project_id,
             task_type,
             [f"{worker.name}({running_counts.get(worker.name, 0)}/{worker.max_running},p{worker.priority})" for worker in candidates],
@@ -657,7 +657,7 @@ class DispatcherLoop:
         if not intents:
             return None
         if len(intents) > 1:
-            LOG.warning("project has multiple bootstrap intents project=%s intents=%s", project.project.id, [intent.id for intent in intents])
+            LOG.warning("项目存在多个起步意图 project=%s intents=%s", project.project.id, [intent.id for intent in intents])
         intents.sort(key=lambda intent: (intent.worker is not None, intent.created_at, intent.id))
         return intents[0]
 
@@ -684,21 +684,21 @@ class DispatcherLoop:
             BOOTSTRAP_INTENT_CREATOR,
         )
         if response.status_code == 403:
-            LOG.info("project became inactive before bootstrap intent create project=%s", project_id)
+            LOG.info("创建起步意图前项目已不再运行 project=%s", project_id)
             return None
         if not response.ok:
             LOG.warning(
-                "bootstrap intent write failed project=%s status=%s body=%s",
+                "写入起步意图失败 project=%s status=%s body=%s",
                 project_id,
                 response.status_code,
                 response.text,
             )
             return None
         if not isinstance(response.data, dict):
-            LOG.warning("bootstrap intent create returned empty body project=%s", project_id)
+            LOG.warning("创建起步意图时返回了空响应体 project=%s", project_id)
             return None
         intent = Intent.model_validate(response.data)
-        LOG.info("created bootstrap intent project=%s intent=%s", project_id, intent.id)
+        LOG.info("已创建起步意图 project=%s intent=%s", project_id, intent.id)
         return intent
 
     def _reason_trigger(self, project: ProjectDetail) -> str | None:
@@ -725,14 +725,14 @@ class DispatcherLoop:
                 outcome = future.result()
                 if outcome == "cancelled":
                     LOG.info(
-                        "task cancelled project=%s task=%s worker=%s",
+                        "任务已取消 project=%s task=%s worker=%s",
                         task.project_id,
                         task.task_type,
                         task.worker_name,
                     )
                 elif outcome != "success":
                     LOG.warning(
-                        "task finished project=%s task=%s worker=%s outcome=%s",
+                        "任务已结束 project=%s task=%s worker=%s outcome=%s",
                         task.project_id,
                         task.task_type,
                         task.worker_name,
@@ -743,7 +743,7 @@ class DispatcherLoop:
                     retry_after_seconds = UNHEALTHY_RETRY_AFTER_SECONDS
                     self.worker_unhealthy_until[task.worker_name] = time.time() + retry_after_seconds
                     LOG.info(
-                        "worker marked unhealthy worker=%s retry_after=%.0fs",
+                        "执行单元已标记为异常 worker=%s retry_after=%.0fs",
                         task.worker_name,
                         retry_after_seconds,
                     )
@@ -754,7 +754,7 @@ class DispatcherLoop:
                     retry_after_seconds = REJECTED_RETRY_AFTER_SECONDS
                     self.worker_rejected_until[rejection_key] = time.time() + retry_after_seconds
                     LOG.info(
-                        "worker marked rejected project=%s task=%s worker=%s retry_after=%.0fs",
+                        "执行单元已标记为拒绝任务 project=%s task=%s worker=%s retry_after=%.0fs",
                         task.project_id,
                         task.task_type,
                         task.worker_name,
@@ -772,14 +772,14 @@ class DispatcherLoop:
                         open_intent_count=task.open_intent_count,
                     )
                     LOG.debug(
-                        "reason checkpoint updated project=%s facts=%s hints=%s open_intents=%s",
+                        "推理检查点已更新 project=%s facts=%s hints=%s open_intents=%s",
                         task.project_id,
                         task.fact_count,
                         task.hint_count,
                         task.open_intent_count,
                     )
             except Exception:
-                LOG.exception("task crashed project=%s task=%s worker=%s", task.project_id, task.task_type, task.worker_name)
+                LOG.exception("任务异常终止 project=%s task=%s worker=%s", task.project_id, task.task_type, task.worker_name)
 
     def _cleanup_completed_containers(self, summaries: list[ProjectSummary]) -> None:
         for summary in summaries:
@@ -831,7 +831,7 @@ class DispatcherLoop:
             except Exception:
                 if project_id is not None:
                     self._inactive_cleanup_done.pop(project_id, None)
-                LOG.exception("container cleanup failed container=%s", name)
+                LOG.exception("容器清理失败 container=%s", name)
 
     def _refresh_runtime_projects(self, summaries: list[ProjectSummary]) -> None:
         active_ids = {summary.id for summary in summaries if summary.status == "active"}
@@ -848,7 +848,7 @@ class DispatcherLoop:
             status = status_by_project.get(task.project_id, "deleted")
             if status != "active" and task.cancellation.cancel(status):
                 LOG.info(
-                    "cancelling running task for inactive project project=%s task=%s worker=%s status=%s",
+                    "项目已不再运行，正在取消其执行中的任务 project=%s task=%s worker=%s status=%s",
                     task.project_id,
                     task.task_type,
                     task.worker_name,
@@ -870,7 +870,7 @@ class DispatcherLoop:
                 open_intent_count=open_intent_count,
             )
             LOG.debug(
-                "reason checkpoint initialized project=%s facts=%s hints=%s open_intents=%s",
+                "推理检查点已初始化 project=%s facts=%s hints=%s open_intents=%s",
                 summary.id,
                 summary.fact_count,
                 summary.hint_count,
@@ -880,12 +880,12 @@ class DispatcherLoop:
     def _best_effort_release(self, project_id: str, intent_id: str, worker_name: str) -> None:
         response = self.client.release(project_id, intent_id, worker_name)
         if not response.ok and response.status_code not in (403, 409):
-            LOG.warning("release failed project=%s intent=%s worker=%s status=%s", project_id, intent_id, worker_name, response.status_code)
+            LOG.warning("释放失败 project=%s intent=%s worker=%s status=%s", project_id, intent_id, worker_name, response.status_code)
 
     def _best_effort_release_reason(self, project_id: str, worker_name: str) -> None:
         response = self.client.release_reason(project_id, worker_name)
         if not response.ok and response.status_code not in (403, 409):
-            LOG.warning("reason release failed project=%s worker=%s status=%s", project_id, worker_name, response.status_code)
+            LOG.warning("推理任务释放失败 project=%s worker=%s status=%s", project_id, worker_name, response.status_code)
 
     def _log_changed(self, scope: str, level: int, message: str, *args: object) -> None:
         state = (level, message, args)
@@ -909,11 +909,11 @@ class DispatcherLoop:
         for name, value in (("intent_timeout", settings.intent_timeout), ("reason_timeout", settings.reason_timeout)):
             if value <= interval:
                 raise RuntimeError(
-                    f"server {name}={value}s must be greater than dispatcher interval={interval}s"
+                    f"服务端的 {name}={value}s 必须大于调度器的 interval={interval}s"
                 )
             if value < interval * 2:
                 LOG.warning(
-                    "server %s is tight %s=%ss interval=%ss; heartbeat slack is only %ss",
+                    "服务端的 %s 设置过紧，%s=%ss，interval=%ss，心跳余量仅为 %ss",
                     name,
                     name,
                     value,
@@ -922,7 +922,7 @@ class DispatcherLoop:
                 )
                 continue
             LOG.info(
-                "server setting validated %s=%ss interval=%ss",
+                "服务端设置已通过验证 %s=%ss interval=%ss",
                 name,
                 value,
                 interval,

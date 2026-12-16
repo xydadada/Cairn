@@ -137,7 +137,7 @@ class CairnClient:
                 timeout=self._timeout,
             )
         except requests.RequestException as exc:
-            LOG.warning("request failed method=%s path=%s error=%s", method, path, exc)
+            LOG.warning("请求失败 method=%s path=%s error=%s", method, path, exc)
             return ApiResult(status_code=0, text=str(exc))
         data: Any | None = None
         if response.headers.get("content-type", "").startswith("application/json"):

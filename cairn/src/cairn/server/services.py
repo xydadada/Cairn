@@ -51,28 +51,28 @@ def next_hint_id(conn: sqlite3.Connection, project_id: str) -> str:
 def get_project_or_404(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Project not found")
+        raise HTTPException(404, "找不到项目")
     return row
 
 
 def check_project_active(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row:
     row = get_project_or_404(conn, project_id)
     if row["status"] != "active":
-        raise HTTPException(403, f"Project is {row['status']}")
+        raise HTTPException(403, f"项目当前状态为 {row['status']}")
     return row
 
 
 def check_project_hint_writable(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row:
     row = get_project_or_404(conn, project_id)
     if row["status"] not in ("active", "stopped", "completed"):
-        raise HTTPException(403, f"Project is {row['status']}")
+        raise HTTPException(403, f"项目当前状态为 {row['status']}")
     return row
 
 
 def check_project_completed(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row:
     row = get_project_or_404(conn, project_id)
     if row["status"] != "completed":
-        raise HTTPException(403, f"Project is {row['status']}")
+        raise HTTPException(403, f"项目当前状态为 {row['status']}")
     return row
 
 
@@ -84,17 +84,17 @@ def validate_facts_exist(
             "SELECT 1 FROM facts WHERE id = ? AND project_id = ?", (fid, project_id)
         ).fetchone()
         if row is None:
-            raise HTTPException(404, f"Fact {fid} not found")
+            raise HTTPException(404, f"找不到事实 {fid}")
 
 
 def validate_goal_not_in_sources(fact_ids: list[str]) -> None:
     if "goal" in fact_ids:
-        raise HTTPException(400, "goal cannot be used in from")
+        raise HTTPException(400, "from 中不能使用 goal")
 
 
 def validate_intent_creator_worker(creator: str, worker: str | None) -> None:
     if worker is not None and worker != creator:
-        raise HTTPException(400, "worker must be null or equal to creator")
+        raise HTTPException(400, "worker 必须为 null 或与 creator 相同")
 
 
 def get_intent_or_404(
@@ -105,7 +105,7 @@ def get_intent_or_404(
         (intent_id, project_id),
     ).fetchone()
     if row is None:
-        raise HTTPException(404, "Intent not found")
+        raise HTTPException(404, "找不到意图")
     return row
 
 
@@ -115,9 +115,9 @@ def get_claimable_open_intent_or_404(
     expire_workers(conn, project_id)
     row = get_intent_or_404(conn, project_id, intent_id)
     if row["to_fact_id"] is not None:
-        raise HTTPException(409, "Intent already concluded")
+        raise HTTPException(409, "意图已结束")
     if row["worker"] is not None and row["worker"] != worker:
-        raise HTTPException(409, f"Intent is currently claimed by {row['worker']}")
+        raise HTTPException(409, f"意图已被 {row['worker']} 认领")
     return row
 
 
@@ -127,11 +127,11 @@ def get_releasable_open_intent_or_404(
     expire_workers(conn, project_id)
     row = get_intent_or_404(conn, project_id, intent_id)
     if row["to_fact_id"] is not None:
-        raise HTTPException(409, "Intent already concluded")
+        raise HTTPException(409, "意图已结束")
     if row["worker"] is None:
         return row
     if row["worker"] != worker:
-        raise HTTPException(409, f"Intent is currently claimed by {row['worker']}")
+        raise HTTPException(409, f"意图已被 {row['worker']} 认领")
     return row
 
 
@@ -141,9 +141,9 @@ def get_completion_intent_or_409(conn: sqlite3.Connection, project_id: str) -> s
         (project_id,),
     ).fetchall()
     if not rows:
-        raise HTTPException(409, "Completed project is missing its completion intent")
+        raise HTTPException(409, "已完成的项目缺少完成意图")
     if len(rows) != 1:
-        raise HTTPException(409, "Completed project has multiple completion intents")
+        raise HTTPException(409, "已完成的项目存在多个完成意图")
     return rows[0]
 
 

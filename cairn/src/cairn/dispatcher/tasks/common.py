@@ -82,7 +82,7 @@ def run_worker_process(
     cancellation: TaskCancellation | None = None,
 ) -> ProcessResult:
     LOG.info(
-        "starting container exec container=%s worker=%s phase=%s timeout=%ss",
+        "正在容器中执行命令 container=%s worker=%s phase=%s timeout=%ss",
         container_name,
         worker.name,
         phase,
@@ -113,7 +113,7 @@ def project_allows_conclude_fallback(client: CairnClient, project_id: str, *, wo
     if project.project.status == "active":
         return True
     LOG.info(
-        "skip conclude fallback because project is no longer active project=%s intent=%s worker=%s status=%s",
+        "项目已不再运行，跳过备用收尾阶段 project=%s intent=%s worker=%s status=%s",
         project_id,
         intent_id,
         worker_name,
@@ -126,16 +126,16 @@ def best_effort_release_reason(client: CairnClient, project_id: str, worker_name
     response = client.release_reason(project_id, worker_name)
     if not response.ok and response.status_code not in (403, 409):
         LOG.warning(
-            "reason release failed project=%s worker=%s status=%s",
+            "推理任务释放失败 project=%s worker=%s status=%s",
             project_id,
             worker_name,
             response.status_code,
         )
     elif response.ok:
-        LOG.info("released reason project=%s worker=%s", project_id, worker_name)
+        LOG.info("已释放推理任务 project=%s worker=%s", project_id, worker_name)
     else:
         LOG.info(
-            "reason release skipped project=%s worker=%s status=%s",
+            "推理任务已跳过释放 project=%s worker=%s status=%s",
             project_id,
             worker_name,
             response.status_code,
@@ -187,7 +187,7 @@ def write_conclude_result_with_fact_id(
                     fact_id = candidate
         if total_ms is None:
             LOG.info(
-                "intent concluded project=%s intent=%s worker=%s source=%s phase_ms=%s",
+                "意图已结束 project=%s intent=%s worker=%s source=%s phase_ms=%s",
                 project_id,
                 intent_id,
                 worker_name,
@@ -196,7 +196,7 @@ def write_conclude_result_with_fact_id(
             )
         else:
             LOG.info(
-                "intent concluded project=%s intent=%s worker=%s source=%s phase_ms=%s total_ms=%s",
+                "意图已结束 project=%s intent=%s worker=%s source=%s phase_ms=%s total_ms=%s",
                 project_id,
                 intent_id,
                 worker_name,
@@ -207,14 +207,14 @@ def write_conclude_result_with_fact_id(
         return ConcludeWriteResult(status="success", fact_id=fact_id)
     if response.status_code == 403:
         LOG.info(
-            "project became inactive during conclude project=%s intent=%s worker=%s",
+            "收尾时项目已不再运行 project=%s intent=%s worker=%s",
             project_id,
             intent_id,
             worker_name,
         )
     else:
         LOG.warning(
-            "conclude write failed project=%s intent=%s worker=%s status=%s body=%s",
+            "收尾结果写入失败 project=%s intent=%s worker=%s status=%s body=%s",
             project_id,
             intent_id,
             worker_name,
@@ -229,17 +229,17 @@ def best_effort_release(client: CairnClient, project_id: str, intent_id: str, wo
     response = client.release(project_id, intent_id, worker_name)
     if not response.ok and response.status_code not in (403, 409):
         LOG.warning(
-            "release failed project=%s intent=%s worker=%s status=%s",
+            "释放失败 project=%s intent=%s worker=%s status=%s",
             project_id,
             intent_id,
             worker_name,
             response.status_code,
         )
     elif response.ok:
-        LOG.info("released intent project=%s intent=%s worker=%s", project_id, intent_id, worker_name)
+        LOG.info("已释放意图 project=%s intent=%s worker=%s", project_id, intent_id, worker_name)
     else:
         LOG.info(
-            "release skipped project=%s intent=%s worker=%s status=%s",
+            "已跳过释放 project=%s intent=%s worker=%s status=%s",
             project_id,
             intent_id,
             worker_name,

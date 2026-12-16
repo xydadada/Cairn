@@ -50,7 +50,7 @@ def run_bootstrap_task(
 
         if task_healthcheck_enabled(config):
             LOG.info(
-                "checking worker health project=%s intent=%s worker=%s timeout=%ss",
+                "正在检查执行单元健康状态 project=%s intent=%s worker=%s timeout=%ss",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -59,7 +59,7 @@ def run_bootstrap_task(
             health = driver.check_health(worker, timeout=healthcheck_timeout)
             if cancellation.is_cancelled:
                 LOG.info(
-                    "bootstrap cancelled during healthcheck project=%s intent=%s worker=%s reason=%s",
+                    "起步任务在健康检查期间被取消 project=%s intent=%s worker=%s reason=%s",
                     project.project.id,
                     intent.id,
                     worker.name,
@@ -69,7 +69,7 @@ def run_bootstrap_task(
                 return "cancelled"
             if lease.failure is not None:
                 LOG.warning(
-                    "heartbeat lost during bootstrap healthcheck project=%s intent=%s worker=%s status=%s",
+                    "起步任务在健康检查期间丢失心跳 project=%s intent=%s worker=%s status=%s",
                     project.project.id,
                     intent.id,
                     worker.name,
@@ -79,7 +79,7 @@ def run_bootstrap_task(
                 return "failed"
             if not health.ok:
                 LOG.warning(
-                    "worker unhealthy project=%s intent=%s worker=%s status=%s detail=%s",
+                    "执行单元健康状态异常 project=%s intent=%s worker=%s status=%s detail=%s",
                     project.project.id,
                     intent.id,
                     worker.name,
@@ -113,7 +113,7 @@ def run_bootstrap_task(
         cancelled = cancel_reason(first, cancellation)
         if cancelled is not None:
             LOG.info(
-                "bootstrap cancelled project=%s intent=%s worker=%s reason=%s execute_ms=%s",
+                "起步任务已取消 project=%s intent=%s worker=%s reason=%s execute_ms=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -124,7 +124,7 @@ def run_bootstrap_task(
             return "cancelled"
         if lease.failure is not None:
             LOG.warning(
-                "heartbeat lost during bootstrap project=%s intent=%s worker=%s status=%s execute_ms=%s",
+                "起步任务丢失心跳 project=%s intent=%s worker=%s status=%s execute_ms=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -140,7 +140,7 @@ def run_bootstrap_task(
                 kind, data = validate_bootstrap_execute_payload(payload)
             except Exception as exc:
                 LOG.warning(
-                    "bootstrap parse failed project=%s intent=%s worker=%s error=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
+                    "起步结果解析失败 project=%s intent=%s worker=%s error=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
                     project.project.id,
                     intent.id,
                     worker.name,
@@ -165,7 +165,7 @@ def run_bootstrap_task(
                 )
             if kind == "rejected":
                 LOG.warning(
-                    "bootstrap rejected project=%s intent=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s",
+                    "起步任务被拒绝 project=%s intent=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s",
                     project.project.id,
                     intent.id,
                     worker.name,
@@ -188,7 +188,7 @@ def run_bootstrap_task(
             )
         if did_timeout(first):
             LOG.warning(
-                "bootstrap timed out project=%s intent=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
+                "起步任务超时 project=%s intent=%s worker=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -211,7 +211,7 @@ def run_bootstrap_task(
                 cancellation,
             )
         LOG.warning(
-            "bootstrap command failed project=%s intent=%s worker=%s code=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
+            "起步命令执行失败 project=%s intent=%s worker=%s code=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -224,7 +224,7 @@ def run_bootstrap_task(
         best_effort_release(client, project.project.id, intent.id, worker.name)
         return "failed"
     except Exception:
-        LOG.exception("bootstrap task crashed project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
+        LOG.exception("起步任务异常终止 project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
         best_effort_release(client, project.project.id, intent.id, worker.name)
         return "failed"
     finally:
@@ -246,7 +246,7 @@ def _try_conclude_fallback(
 ) -> str:
     if not driver.supports_conclude() or not session:
         LOG.info(
-            "bootstrap conclude fallback unavailable project=%s intent=%s worker=%s supports_conclude=%s has_session=%s",
+            "起步收尾备用流程不可用 project=%s intent=%s worker=%s supports_conclude=%s has_session=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -257,7 +257,7 @@ def _try_conclude_fallback(
         return "failed"
     if lease.failure is not None:
         LOG.warning(
-            "bootstrap conclude fallback skipped because heartbeat already lost project=%s intent=%s worker=%s",
+            "起步收尾阶段因心跳已丢失而跳过备用流程 project=%s intent=%s worker=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -266,7 +266,7 @@ def _try_conclude_fallback(
         return "failed"
     if cancellation.is_cancelled:
         LOG.info(
-            "bootstrap conclude fallback skipped because task was cancelled project=%s intent=%s worker=%s reason=%s",
+            "起步收尾阶段因任务已取消而跳过备用流程 project=%s intent=%s worker=%s reason=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -291,7 +291,7 @@ def _try_conclude_fallback(
         _bootstrap_prompt_replacements(project),
     )
     conclude_argv = driver.build_conclude(worker, prompt, session)
-    LOG.info("starting bootstrap conclude fallback project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
+    LOG.info("正在启动备用起步收尾流程 project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
     conclude_started = time.perf_counter()
     result = run_worker_process(
         container_manager,
@@ -307,7 +307,7 @@ def _try_conclude_fallback(
     cancelled = cancel_reason(result, cancellation)
     if cancelled is not None:
         LOG.info(
-            "bootstrap conclude cancelled project=%s intent=%s worker=%s reason=%s conclude_ms=%s",
+            "起步收尾任务已取消 project=%s intent=%s worker=%s reason=%s conclude_ms=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -321,7 +321,7 @@ def _try_conclude_fallback(
         return "failed"
     if result.timed_out or result.returncode != 0:
         LOG.warning(
-            "bootstrap conclude failed project=%s intent=%s worker=%s code=%s timed_out=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
+            "起步收尾失败 project=%s intent=%s worker=%s code=%s timed_out=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -339,7 +339,7 @@ def _try_conclude_fallback(
         conclude_data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
         if isinstance(conclude_data, dict) and isinstance(conclude_data.get("complete"), dict):
             LOG.warning(
-                "bootstrap conclude returned unexpected complete payload project=%s intent=%s worker=%s complete_preview=%s",
+                "起步收尾阶段返回了非预期的 complete 数据 project=%s intent=%s worker=%s complete_preview=%s",
                 project.project.id,
                 intent.id,
                 worker.name,
@@ -348,7 +348,7 @@ def _try_conclude_fallback(
         kind, fact_description = validate_bootstrap_conclude_payload(payload)
     except Exception as exc:
         LOG.warning(
-            "bootstrap conclude parse failed project=%s intent=%s worker=%s error=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
+            "起步收尾结果解析失败 project=%s intent=%s worker=%s error=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -361,7 +361,7 @@ def _try_conclude_fallback(
         return "failed"
     if kind == "rejected":
         LOG.warning(
-            "bootstrap conclude rejected project=%s intent=%s worker=%s conclude_ms=%s stdout_preview=%s",
+            "起步收尾任务被拒绝 project=%s intent=%s worker=%s conclude_ms=%s stdout_preview=%s",
             project.project.id,
             intent.id,
             worker.name,
@@ -425,7 +425,7 @@ def _write_bootstrap_complete_result(
         return "failed"
     if conclude.fact_id is None:
         LOG.warning(
-            "bootstrap complete deferred because conclude response omitted fact id project=%s intent=%s worker=%s source=%s",
+            "起步收尾响应缺少事实 ID，已推迟标记完成 project=%s intent=%s worker=%s source=%s",
             project_id,
             intent_id,
             worker_name,
@@ -436,7 +436,7 @@ def _write_bootstrap_complete_result(
     response = client.complete(project_id, [conclude.fact_id], complete_description, worker_name)
     if response.status_code in (403, 409):
         LOG.info(
-            "bootstrap complete deferred project=%s intent=%s worker=%s source=%s status=%s fact_id=%s",
+            "已推迟在起步阶段标记完成 project=%s intent=%s worker=%s source=%s status=%s fact_id=%s",
             project_id,
             intent_id,
             worker_name,
@@ -447,7 +447,7 @@ def _write_bootstrap_complete_result(
         return "success"
     if not response.ok:
         LOG.warning(
-            "bootstrap complete write failed project=%s intent=%s worker=%s source=%s fact_id=%s status=%s body=%s",
+            "起步任务写入完成状态失败 project=%s intent=%s worker=%s source=%s fact_id=%s status=%s body=%s",
             project_id,
             intent_id,
             worker_name,
@@ -459,7 +459,7 @@ def _write_bootstrap_complete_result(
         return "success"
     if total_ms is None:
         LOG.info(
-            "bootstrap completed project=%s intent=%s worker=%s source=%s from=%s phase_ms=%s",
+            "起步任务已完成 project=%s intent=%s worker=%s source=%s from=%s phase_ms=%s",
             project_id,
             intent_id,
             worker_name,
@@ -469,7 +469,7 @@ def _write_bootstrap_complete_result(
         )
     else:
         LOG.info(
-            "bootstrap completed project=%s intent=%s worker=%s source=%s from=%s phase_ms=%s total_ms=%s",
+            "起步任务已完成 project=%s intent=%s worker=%s source=%s from=%s phase_ms=%s total_ms=%s",
             project_id,
             intent_id,
             worker_name,

@@ -16,7 +16,7 @@ def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[
     if accepted is True:
         data = payload.get("data")
         if not isinstance(data, dict):
-            raise ValueError("data must be an object")
+            raise ValueError("data 必须为对象")
         return True, data
     return None, None
 
@@ -67,10 +67,10 @@ def validate_reason_payload(
         return "rejected", None
     if accepted is None:
         if not _looks_like_reason_data(payload):
-            raise ValueError("accepted must be true or false")
+            raise ValueError("accepted 必须为 true 或 false")
         data = payload
     if not isinstance(data, dict):
-        raise ValueError("accepted must be true or false")
+        raise ValueError("accepted 必须为 true 或 false")
     complete = data.get("complete")
     intents = data.get("intents")
     # backward compat: accept singular "intent" key from LLMs
@@ -80,24 +80,24 @@ def validate_reason_payload(
             intents = [singular]
     if complete is not None:
         if intents is not None:
-            raise ValueError("complete and intents cannot coexist")
+            raise ValueError("complete 和 intents 不能同时存在")
         if not isinstance(complete, dict) or "from" not in complete or "description" not in complete:
-            raise ValueError("invalid complete payload")
+            raise ValueError("complete 数据无效")
         return "complete", complete
     if intents is not None:
         if not isinstance(intents, list):
-            raise ValueError("intents must be an array")
+            raise ValueError("intents 必须为数组")
         for i, intent in enumerate(intents):
             if not isinstance(intent, dict) or "from" not in intent or "description" not in intent:
-                raise ValueError(f"invalid intent at index {i}")
+                raise ValueError(f"索引 {i} 处的意图无效")
         if not intents and open_intents_empty:
-            raise ValueError("intents must not be empty when open_intents is empty")
+            raise ValueError("open_intents 为空时，intents 不能为空")
         intents = intents[:max_intents]
         if not intents:
             return "noop", None
         return "intents", intents
     if open_intents_empty:
-        raise ValueError("intents is required when open_intents is empty")
+        raise ValueError("open_intents 为空时必须提供 intents（intents is required）")
     return "noop", None
 
 
@@ -107,27 +107,27 @@ def validate_bootstrap_execute_payload(payload: dict[str, Any]) -> tuple[str, di
         return "rejected", None
     if accepted is None:
         if not _looks_like_bootstrap_execute_data(payload):
-            raise ValueError("accepted must be true or false")
+            raise ValueError("accepted 必须为 true 或 false")
         data = payload
     if not isinstance(data, dict):
-        raise ValueError("accepted must be true or false")
+        raise ValueError("accepted 必须为 true 或 false")
 
     fact = data.get("fact")
     if not isinstance(fact, dict):
-        raise ValueError("fact is required")
+        raise ValueError("fact 为必填项")
     fact_description = fact.get("description")
     if not isinstance(fact_description, str) or not fact_description.strip():
-        raise ValueError("fact.description is required")
+        raise ValueError("fact.description 为必填项")
 
     result = {"fact_description": fact_description.strip()}
     complete = data.get("complete")
     if complete is None:
-        raise ValueError("complete is required")
+        raise ValueError("complete 为必填项")
     if not isinstance(complete, dict):
-        raise ValueError("complete must be an object")
+        raise ValueError("complete 必须为对象")
     complete_description = complete.get("description")
     if not isinstance(complete_description, str) or not complete_description.strip():
-        raise ValueError("complete.description is required")
+        raise ValueError("complete.description 为必填项")
     result["complete_description"] = complete_description.strip()
     return "complete", result
 
@@ -138,19 +138,19 @@ def validate_bootstrap_conclude_payload(payload: dict[str, Any]) -> tuple[str, s
         return "rejected", None
     if accepted is None:
         if not _looks_like_bootstrap_conclude_data(payload):
-            raise ValueError("accepted must be true or false")
+            raise ValueError("accepted 必须为 true 或 false")
         data = payload
     if not isinstance(data, dict):
-        raise ValueError("accepted must be true or false")
+        raise ValueError("accepted 必须为 true 或 false")
     extra_keys = set(data) - {"fact", "complete"}
     if extra_keys:
-        raise ValueError("unexpected keys in conclude payload")
+        raise ValueError("收尾数据中存在非预期的键")
     fact = data.get("fact")
     if not isinstance(fact, dict):
-        raise ValueError("fact is required")
+        raise ValueError("fact 为必填项")
     fact_description = fact.get("description")
     if not isinstance(fact_description, str) or not fact_description.strip():
-        raise ValueError("fact.description is required")
+        raise ValueError("fact.description 为必填项")
     return "fact", fact_description.strip()
 
 
@@ -160,11 +160,11 @@ def validate_explore_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
         return "rejected", None
     if accepted is None:
         if not _looks_like_explore_data(payload):
-            raise ValueError("accepted must be true or false")
+            raise ValueError("accepted 必须为 true 或 false")
         data = payload
     if not isinstance(data, dict):
-        raise ValueError("accepted must be true or false")
+        raise ValueError("accepted 必须为 true 或 false")
     description = data.get("description")
     if not isinstance(description, str) or not description.strip():
-        raise ValueError("description is required")
+        raise ValueError("description 为必填项")
     return "fact", description.strip()

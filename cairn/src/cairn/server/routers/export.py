@@ -109,13 +109,13 @@ def _export_timeline(conn, project_id: str) -> str:
     origin_desc = facts_by_id.get("origin", "")
     goal_desc = facts_by_id.get("goal", "")
     ts = format_export_timestamp(proj["created_at"]) or ""
-    block = f"[{ts}] PROJECT CREATED\n  origin: {origin_desc}\n  goal: {goal_desc}"
+    block = f"[{ts}] 项目已创建\n  起点：{origin_desc}\n  目标：{goal_desc}"
     events.append((proj["created_at"] or "", order, block))
     order += 1
 
     for h in hints:
         ts = format_export_timestamp(h["created_at"]) or ""
-        block = f"[{ts}] HINT by {h['creator']}\n  {h['content']}"
+        block = f"[{ts}] {h['creator']} 添加了提示\n  {h['content']}"
         events.append((h["created_at"] or "", order, block))
         order += 1
 
@@ -124,10 +124,10 @@ def _export_timeline(conn, project_id: str) -> str:
         from_str = ", ".join(src)
 
         ts = format_export_timestamp(i["created_at"]) or ""
-        meta = f"  from: {from_str}"
+        meta = f"  来源：{from_str}"
         if i["worker"] and not i["concluded_at"]:
-            meta += f"\n  worker: {i['worker']} (in progress)"
-        block = f"[{ts}] INTENT DECLARED {i['id']} by {i['creator']}\n{meta}\n  {i['description']}"
+            meta += f"\n  执行单元：{i['worker']}（进行中）"
+        block = f"[{ts}] 意图 {i['id']} 由 {i['creator']} 声明\n{meta}\n  {i['description']}"
         events.append((i["created_at"] or "", order, block))
         order += 1
 
@@ -138,10 +138,10 @@ def _export_timeline(conn, project_id: str) -> str:
         actor = i["worker"] or i["creator"]
 
         if i["to_fact_id"] == "goal":
-            block = f"[{ts}] PROJECT COMPLETED by {actor}\n  via: {i['id']} from {from_str}"
+            block = f"[{ts}] {actor} 完成了项目\n  通过意图 {i['id']}，来源为 {from_str}"
         else:
             fact_desc = facts_by_id.get(i["to_fact_id"], "")
-            block = f"[{ts}] INTENT CONCLUDED {i['id']} by {actor}\n  from: {from_str}\n  produced: {i['to_fact_id']}\n  {fact_desc}"
+            block = f"[{ts}] 意图 {i['id']} 由 {actor} 结束\n  来源：{from_str}\n  生成：{i['to_fact_id']}\n  {fact_desc}"
 
         events.append((i["concluded_at"] or "", order, block))
         order += 1
@@ -154,7 +154,7 @@ def _export_timeline(conn, project_id: str) -> str:
 @router.get("/projects/{project_id}/export")
 def export_project(project_id: str, format: str = "yaml"):
     if format not in ("yaml", "timeline"):
-        raise HTTPException(400, "Supported formats: yaml, timeline")
+        raise HTTPException(400, "支持的格式为 yaml 和 timeline")
 
     with get_conn() as conn:
         if format == "timeline":

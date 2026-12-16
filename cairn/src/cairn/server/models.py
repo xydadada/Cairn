@@ -76,7 +76,7 @@ class CreateHintInline(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -92,7 +92,7 @@ class CreateProjectRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -105,7 +105,7 @@ class CreateHintRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -124,7 +124,7 @@ class CreateIntentRequest(BaseModel):
             return None
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
     @field_validator("from_")
@@ -134,7 +134,7 @@ class CreateIntentRequest(BaseModel):
         for item in value:
             text = item.strip()
             if not text:
-                raise ValueError("fact ids must not be empty")
+                raise ValueError("事实 ID 不能为空")
             cleaned.append(text)
         return cleaned
 
@@ -147,7 +147,7 @@ class HeartbeatRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -160,7 +160,7 @@ class ReasonClaimRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -173,7 +173,7 @@ class ConcludeRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -189,7 +189,7 @@ class CompleteRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
     @field_validator("from_")
@@ -199,7 +199,7 @@ class CompleteRequest(BaseModel):
         for item in value:
             text = item.strip()
             if not text:
-                raise ValueError("fact ids must not be empty")
+                raise ValueError("事实 ID 不能为空")
             cleaned.append(text)
         return cleaned
 
@@ -221,7 +221,7 @@ class UpdateProjectTitleRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 
@@ -234,7 +234,7 @@ class ReopenRequest(BaseModel):
     def validate_non_empty_text(cls, value: str) -> str:
         text = value.strip()
         if not text:
-            raise ValueError("must not be empty")
+            raise ValueError("不能为空")
         return text
 
 

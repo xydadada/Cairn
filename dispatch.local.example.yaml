@@ -1,24 +1,24 @@
-# Local execution example — workers run directly on the dispatcher host and reuse the
-# machine's already-configured claude / codex / pi CLIs. No API keys, base URLs or models
-# are configured here; each CLI uses its own host configuration and credentials.
+# 本地执行示例。执行单元直接在调度器所在的主机上运行，
+# 复用主机已配置好的 claude / codex / pi 命令行工具。此处无需配置 API 密钥、
+# 基础 URL 或模型，各命令行工具使用自身在主机上的配置和凭据。
 #
-# Usage:
+# 用法
 #   cp dispatch.local.example.yaml dispatch.yaml
-#   uv run --project cairn cairn serve                       # in one shell
+#   uv run --project cairn cairn serve                       # 在一个终端中运行
 #   uv run --project cairn cairn dispatch --config dispatch.yaml
 #
-# Notes:
-# - Do NOT run the dispatcher via docker-compose in local mode: it must run on the host
-#   where the CLIs are installed, logged in, and on PATH. The server may still run anywhere.
-# - Local mode runs the agents with your user's permissions and no sandbox. Only use it in
-#   environments you are authorized to operate in.
+# 注意事项
+# - 本地模式下切勿通过 docker-compose 运行调度器。必须在宿主机上运行，
+#   并确保命令行工具已安装、已登录且位于 PATH 中。服务端仍可在任意位置运行。
+# - 本地模式下，智能体以你的用户权限运行，且没有沙箱隔离。
+#   请仅在你获得操作授权的环境中使用。
 
 server: "http://127.0.0.1:8000"
 
 runtime:
-  execution: local            # run workers as host processes instead of per-project containers
-  worker_healthcheck: disabled  # no base_url to probe; startup instead checks the CLIs are on PATH
-  max_workers: 3              # all workers share this host — size to the machine
+  execution: local            # 将执行单元作为宿主机进程运行，无需为各项目创建容器
+  worker_healthcheck: disabled  # 没有可探测的 base_url，启动时会检查命令行工具是否在 PATH 中
+  max_workers: 3              # 所有执行单元共享这台主机，请根据主机性能设置
   max_running_projects: 2
   max_project_workers: 2
   interval: 3
@@ -35,22 +35,22 @@ tasks:
     timeout: 600
     conclude_timeout: 120
 
-# Optional. If omitted: workspace_root defaults to the dispatcher's current directory,
-# completed_action defaults to keep. Each project gets an isolated <workspace_root>/<project_id>/.
+# 可选。若省略，workspace_root 默认为调度器的当前目录，
+# completed_action 默认为 keep。每个项目都有独立目录 <workspace_root>/<project_id>/。
 local:
   # workspace_root: "/data/cairn-runs"
   completed_action: keep       # keep | remove
 
-# Extra environment variables for every local worker process. These are merged over the
-# dispatcher's own environment ({**os.environ, **common_env}), so use it for things the
-# CLIs need at runtime, e.g. an outbound proxy. (Alternatively just `export` them in the
-# shell that starts the dispatcher — local workers inherit that environment.)
+# 为每个本地执行单元进程额外设置的环境变量。它们会覆盖调度器自身环境中的同名变量
+# （{**os.environ, **common_env}），适合设置命令行工具运行时
+# 所需的变量，例如出站代理。也可以直接在启动调度器的终端中
+# 使用 `export` 设置，本地执行单元会继承该环境。
 # common_env:
 #   https_proxy: "http://127.0.0.1:7897"
 #   http_proxy: "http://127.0.0.1:7897"
 #   all_proxy: "http://127.0.0.1:7897"
 
-# No API keys needed — the host CLIs are used as-is. Per-worker `env:` overrides common_env.
+# 无需 API 密钥，直接使用宿主机上的命令行工具。各执行单元的 `env:` 会覆盖 common_env。
 workers:
   - name: "local-claude"
     type: "claudecode"

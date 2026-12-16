@@ -100,13 +100,13 @@ class ManagedProcess:
         try:
             details = self._api.exec_inspect(self._exec_id)
         except DockerException as exc:
-            LOG.warning("failed to inspect exec before kill exec_id=%s error=%s", self._exec_id, exc)
+            LOG.warning("终止前检查执行进程失败 exec_id=%s error=%s", self._exec_id, exc)
             return
         if not details.get("Running"):
             return
         pid = details.get("Pid")
         if not pid:
-            LOG.warning("container exec missing pid for kill exec_id=%s", self._exec_id)
+            LOG.warning("缺少容器执行进程的 PID，无法终止 exec_id=%s", self._exec_id)
             return
         self._kill_pid(int(pid))
 
@@ -186,7 +186,7 @@ class ManagedProcess:
             if exit_code in (None, 0, 1):
                 return
         if last_error is not None:
-            LOG.warning("failed to kill container exec pid=%s container=%s error=%s", pid, self._container.name, last_error)
+            LOG.warning("终止容器执行进程失败 pid=%s container=%s error=%s", pid, self._container.name, last_error)
 
     @staticmethod
     def _split_chunk(chunk: Any) -> tuple[str, str]:

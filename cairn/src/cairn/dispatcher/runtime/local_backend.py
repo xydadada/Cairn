@@ -35,7 +35,7 @@ class LocalBackend:
     def ensure_running(self, project_id: str) -> str:
         project_dir = self._project_dir(project_id)
         project_dir.mkdir(parents=True, exist_ok=True)
-        LOG.debug("local project workdir ready project=%s dir=%s", project_id, project_dir)
+        LOG.debug("本地项目工作目录已就绪 project=%s dir=%s", project_id, project_dir)
         return str(project_dir)
 
     def build_exec_process(
@@ -58,7 +58,7 @@ class LocalBackend:
     def write_text_file(self, container_name: str, path: str, content: str) -> None:
         target = Path(path)
         if not target.is_absolute():
-            raise ValueError(f"local file path must be absolute: {path}")
+            raise ValueError(f"本地文件路径必须为绝对路径：{path}")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
 
@@ -71,7 +71,7 @@ class LocalBackend:
     def cleanup_completed(self, project_id: str) -> bool:
         if self._config.completed_action == "remove":
             project_dir = self._project_dir(project_id)
-            LOG.info("removing completed project workdir project=%s dir=%s", project_id, project_dir)
+            LOG.info("正在移除已完成项目的工作目录 project=%s dir=%s", project_id, project_dir)
             shutil.rmtree(project_dir, ignore_errors=True)
         return True
 

@@ -40,13 +40,13 @@ class ContainerManager:
     def _ensure_running_locked(self, project_id: str, name: str) -> str:
         state = self.inspect_state(name)
         if state == "running":
-            LOG.debug("container already running project=%s container=%s", project_id, name)
+            LOG.debug("容器已在运行 project=%s container=%s", project_id, name)
             return name
         if state is not None:
-            LOG.info("starting existing container project=%s container=%s state=%s", project_id, name, state)
+            LOG.info("正在启动已有容器 project=%s container=%s state=%s", project_id, name, state)
             self._start_existing(name)
             return name
-        LOG.info("creating container project=%s container=%s image=%s", project_id, name, self._config.image)
+        LOG.info("正在创建容器 project=%s container=%s image=%s", project_id, name, self._config.image)
         try:
             self._client.containers.run(
                 self._config.image,
@@ -56,20 +56,20 @@ class ContainerManager:
                 network_mode=self._config.network_mode,
                 cap_add=self._config.cap_add or None,
             )
-            LOG.info("created container project=%s container=%s", project_id, name)
+            LOG.info("已创建容器 project=%s container=%s", project_id, name)
             return name
         except APIError as exc:
             if not self._is_name_conflict(exc):
-                raise RuntimeError(f"failed to create container {name}: {exc}") from exc
-        LOG.info("container name conflict, reusing existing container project=%s container=%s", project_id, name)
+                raise RuntimeError(f"创建容器 {name} 失败: {exc}") from exc
+        LOG.info("容器名称冲突，复用已有容器 project=%s container=%s", project_id, name)
         state = self.inspect_state(name)
         if state == "running":
             return name
         if state is not None:
-            LOG.info("starting conflicted existing container project=%s container=%s state=%s", project_id, name, state)
+            LOG.info("正在启动同名的已有容器 project=%s container=%s state=%s", project_id, name, state)
             self._start_existing(name)
             return name
-        raise RuntimeError(f"failed to create container {name}")
+        raise RuntimeError(f"创建容器 {name} 失败")
 
     def _ensure_running_lock(self, name: str) -> threading.Lock:
         with self._ensure_running_locks_guard:
@@ -86,7 +86,7 @@ class ContainerManager:
         try:
             container.reload()
         except DockerException as exc:
-            raise RuntimeError(f"failed to inspect container {name}: {exc}") from exc
+            raise RuntimeError(f"检查容器 {name} 失败: {exc}") from exc
         state = container.attrs.get("State", {}).get("Status")
         return str(state) if state else None
 
@@ -97,23 +97,23 @@ class ContainerManager:
             return True
         container = self._require_container(name)
         if self._config.completed_action == "remove":
-            LOG.info("removing completed project container project=%s container=%s", project_id, name)
+            LOG.info("正在移除已完成项目的容器 project=%s container=%s", project_id, name)
             try:
                 container.remove(force=True)
             except NotFound:
                 return True
             except DockerException as exc:
-                LOG.warning("failed to remove container=%s error=%s", name, exc)
+                LOG.warning("移除容器失败 container=%s error=%s", name, exc)
                 return False
             return self.inspect_state(name) is None
         elif state == "running":
-            LOG.info("stopping completed project container project=%s container=%s", project_id, name)
+            LOG.info("正在停止已完成项目的容器 project=%s container=%s", project_id, name)
             try:
                 container.stop(timeout=1)
             except NotFound:
                 return True
             except DockerException as exc:
-                LOG.warning("failed to stop container=%s error=%s", name, exc)
+                LOG.warning("停止容器失败 container=%s error=%s", name, exc)
                 return False
             return self.inspect_state(name) != "running"
         return True
@@ -123,14 +123,14 @@ class ContainerManager:
         state = self.inspect_state(name)
         if state != "running":
             return True
-        LOG.info("stopping stopped project container project=%s container=%s", project_id, name)
+        LOG.info("正在停止已停用项目的容器 project=%s container=%s", project_id, name)
         container = self._require_container(name)
         try:
             container.stop(timeout=1)
         except NotFound:
             return True
         except DockerException as exc:
-            LOG.warning("failed to stop stopped project container=%s error=%s", name, exc)
+            LOG.warning("停止已停用项目的容器失败 container=%s error=%s", name, exc)
             return False
         return self.inspect_state(name) != "running"
 
@@ -138,14 +138,14 @@ class ContainerManager:
         state = self.inspect_state(name)
         if state is None:
             return True
-        LOG.info("removing orphan project container container=%s state=%s", name, state)
+        LOG.info("正在移除无所属项目的容器 container=%s state=%s", name, state)
         container = self._require_container(name)
         try:
             container.remove(force=True)
         except NotFound:
             return True
         except DockerException as exc:
-            LOG.warning("failed to remove orphan container=%s error=%s", name, exc)
+            LOG.warning("移除孤立容器失败 container=%s error=%s", name, exc)
             return False
         return self.inspect_state(name) is None
 
@@ -153,7 +153,7 @@ class ContainerManager:
         try:
             containers = self._client.containers.list(all=True)
         except DockerException as exc:
-            LOG.warning("failed to list managed containers error=%s", exc)
+            LOG.warning("列出受管容器失败 error=%s", exc)
             return []
         return sorted(container.name for container in containers if container.name.startswith(self._PREFIX))
 
@@ -200,12 +200,12 @@ class ContainerManager:
         try:
             ok = container.put_archive(archive_path, archive)
         except DockerException as exc:
-            raise RuntimeError(f"failed to write container file {path}: {exc}") from exc
+            raise RuntimeError(f"写入容器文件 {path} 失败（failed to write container file）: {exc}") from exc
         if not ok:
-            raise RuntimeError(f"failed to write container file {path}")
+            raise RuntimeError(f"写入容器文件 {path} 失败（failed to write container file）")
 
     def _start_existing(self, name: str) -> None:
-        LOG.debug("starting container=%s", name)
+        LOG.debug("正在启动容器 container=%s", name)
         container = self._require_container(name)
         try:
             container.start()
@@ -213,7 +213,7 @@ class ContainerManager:
         except DockerException as exc:
             if self.inspect_state(name) == "running":
                 return
-            raise RuntimeError(f"failed to start container {name}: {exc}") from exc
+            raise RuntimeError(f"启动容器 {name} 失败: {exc}") from exc
 
     def _get_container(self, name: str) -> Container | None:
         try:
@@ -221,12 +221,12 @@ class ContainerManager:
         except NotFound:
             return None
         except DockerException as exc:
-            raise RuntimeError(f"failed to get container {name}: {exc}") from exc
+            raise RuntimeError(f"获取容器 {name} 失败: {exc}") from exc
 
     def _require_container(self, name: str) -> Container:
         container = self._get_container(name)
         if container is None:
-            raise RuntimeError(f"container not found: {name}")
+            raise RuntimeError(f"找不到容器：{name}")
         return container
 
     @staticmethod
@@ -239,10 +239,10 @@ class ContainerManager:
     def _text_file_archive(path: str, content: str) -> tuple[str, bytes]:
         target = PurePosixPath(path)
         if not target.is_absolute() or target.name in ("", ".", ".."):
-            raise ValueError(f"container file path must be absolute: {path}")
+            raise ValueError(f"容器文件路径必须为绝对路径：{path}")
         parts = target.parts[1:]
         if not parts or any(part in ("", ".", "..") for part in parts):
-            raise ValueError(f"invalid container file path: {path}")
+            raise ValueError(f"无效的容器文件路径：{path}")
         if len(parts) == 1:
             archive_path = "/"
             archive_parts = parts

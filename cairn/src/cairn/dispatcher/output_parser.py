@@ -34,7 +34,7 @@ def extract_json_object(text: str) -> dict[str, Any]:
             if isinstance(parsed, dict):
                 return parsed
 
-    raise ValueError("no JSON object found in output")
+    raise ValueError("输出中未找到 JSON 对象")
 
 
 def _candidate_segments(text: str) -> list[str]:

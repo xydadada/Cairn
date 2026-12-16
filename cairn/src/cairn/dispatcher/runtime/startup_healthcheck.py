@@ -29,7 +29,7 @@ def run_startup_healthchecks(
 ) -> list[StartupHealthcheckResult]:
     workers = list(config.workers)
     parallelism = max(1, min(len(workers), config.runtime.max_workers, 8))
-    LOG.info("[*] Startup healthcheck: workers=%s parallelism=%s", len(workers), parallelism)
+    LOG.info("[*] 启动健康检查：执行单元数=%s 并行度=%s", len(workers), parallelism)
     with ThreadPoolExecutor(max_workers=parallelism) as executor:
         future_map = {executor.submit(_check_worker, config, worker): worker.name for worker in workers}
         results: list[StartupHealthcheckResult] = []
@@ -38,9 +38,9 @@ def run_startup_healthchecks(
             try:
                 results.append(future.result())
             except Exception:
-                LOG.exception("startup healthcheck crashed worker=%s", worker_name)
+                LOG.exception("启动健康检查异常终止 worker=%s", worker_name)
                 results.append(
-                    StartupHealthcheckResult(worker_name, False, None, 0, "startup healthcheck crashed", "-")
+                    StartupHealthcheckResult(worker_name, False, None, 0, "启动健康检查异常终止", "-")
                 )
 
     results.sort(key=lambda result: result.worker_name)
@@ -73,11 +73,11 @@ def _check_worker(config: DispatchConfig, worker: WorkerConfig) -> StartupHealth
 
 def _log_report(results: list[StartupHealthcheckResult], *, show_commands: bool) -> None:
     if not results:
-        LOG.warning("[!] Startup healthcheck: no workers configured")
+        LOG.warning("[!] 启动健康检查：未配置执行单元")
         return
-    worker_width = max(len("WORKER"), *(len(result.worker_name) for result in results))
-    lines = ["[=] Startup healthcheck results"]
-    lines.append(f"{'CHK':<5} {'WORKER':<{worker_width}} {'HTTP':<6} {'TIME_S':>8}  DETAIL")
+    worker_width = max(len("执行单元") * 2, *(len(result.worker_name) for result in results))
+    lines = ["[=] 启动健康检查结果"]
+    lines.append(f"{'检查':<3} {'执行单元':<{worker_width - 4}} {'HTTP':<6} {'耗时(秒)':>5}  详情")
     lines.append(f"{'-' * 5} {'-' * worker_width} {'-' * 6} {'-' * 8}  {'-' * 60}")
     healthy_count = 0
     for result in results:
@@ -93,11 +93,11 @@ def _log_report(results: list[StartupHealthcheckResult], *, show_commands: bool)
             f"{result.detail or '-'}"
         )
     lines.append(
-        f"[=] Summary: total={len(results)} healthy={healthy_count} unhealthy={len(results) - healthy_count}"
+        f"[=] 汇总：共 {len(results)} 个，正常 {healthy_count} 个，异常 {len(results) - healthy_count} 个"
     )
     if show_commands:
         lines.append("")
-        lines.append("[=] Startup healthcheck endpoints")
+        lines.append("[=] 启动健康检查端点")
         for result in results:
             lines.append(f"- {result.worker_name}: {result.endpoint}")
         lines.append("")
